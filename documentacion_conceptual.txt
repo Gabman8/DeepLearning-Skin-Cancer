@@ -1,0 +1,69 @@
+DOCUMENTACION CONCEPTUAL
+
+1. Que tipo de problema tenemos entre manos
+
+    El proyecto aborda un problema de clasificacion multiclase en dermatologia. La tarea consiste en predecir a que tipo de lesion 
+    cutanea pertenece cada muestra dentro de 7 clases del dataset HAM10000.
+
+    No es un problema puramente de vision por computador. Es un caso multimodal, porque cada muestra tiene:
+    - una imagen RGB de la lesion
+    - metadatos tabulares como edad, sexo, localizacion y, en la implementacion actual, tambien dx_type
+
+    Eso cambia bastante la forma de pensar el problema:
+    - la imagen captura patrones visuales
+    - la tabla aporta contexto clinico
+    - la fusion intenta aprovechar ambas fuentes a la vez
+
+2. Idea general del pipeline
+
+    El flujo actual hace esto:
+        - descarga el dataset y separa metadata e imagenes
+        - limpia parte de la metadata
+        - reconstruye las imagenes desde un CSV de pixeles a tensores 28x28x3
+        - alinea metadata e imagenes para que cada fila tabular coincida con su imagen
+        - divide el conjunto en train, validacion y test con stratify
+        - preprocesa la parte tabular con imputacion, one-hot encoding y escalado
+        - entrena cuatro enfoques: tabular, imagen, early fusion y late fusion
+        - evalua todos con accuracy y AUC
+
+    Conceptualmente, esto no busca solo "el mejor modelo", sino comparar que aporta cada modalidad:
+
+3. Que aprende cada modelo
+
+    -Modelo tabular:
+        Aprende relaciones entre variables clinicas y clase objetivo. Es util cuando ciertos grupos de edad, sexos o localizaciones tienen patrones diagnosticos diferentes. Su limite es que no ve la lesion.
+
+    -Modelo de imagen:
+        Aprende patrones visuales directamente de la lesion. Suele ser la rama con mas poder explicativo 
+        en este tipo de tarea, porque la señal principal esta en la morfologia y el color de la imagen. Su limite es que, a 28x28, se pierde mucho detalle fino.
+
+    -Early fusion:
+        Une representaciones internas de la rama tabular y de la rama de imagen antes de la capa final. 
+        La ventaja es que el modelo puede aprender interacciones entre modalidades, por ejemplo:
+        - una textura concreta puede significar algo distinto segun la localizacion anatomica
+        - un patron visual ambiguo puede interpretarse mejor con apoyo del contexto clinico
+
+    -Late fusion:
+        Combina las predicciones finales de la rama tabular y la rama de imagen mediante una media. 
+        La ventaja es que cada rama puede especializarse primero por separado y luego mezclar decisiones. 
+        Es una estrategia mas modular y normalmente mas estable, pero aprende menos interacciones profundas 
+        entre modalidades que early fusion.
+
+4. Como afectan las decisiones tomadas
+
+    Trabajar con un problema multimodal
+        -Esto suele ayudar cuando las modalidades son complementarias. Si la imagen sola no distingue bien dos clases, 
+        la metadata puede inclinar la decision final. Si la metadata es poco informativa en un caso concreto, 
+        la imagen puede dominar la prediccion.
+
+    El beneficio real de la fusion depende de dos cosas:
+        - que cada modalidad aporte informacion distinta
+        - que no estemos metiendo una modalidad ruidosa o sesgada que empeore la combinacion
+
+    Usar imagenes de 28x28
+        -Esta decision abarata mucho el entrenamiento y simplifica la CNN, pero reduce la riqueza 
+        visual disponible. En lesiones cutaneas eso es importante, porque bordes, textura fina o 
+        variaciones de color pueden perderse.
+
+
+
