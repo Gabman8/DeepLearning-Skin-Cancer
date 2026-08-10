@@ -149,10 +149,8 @@ This project is licensed under the MIT License - see the LICENSE file for detail
 
 This tool is for educational and research purposes. It should not be used as a substitute for professional medical diagnosis. Always consult with qualified healthcare professionals for medical decisions.
 
-## Contact
+## 📧 Contact
 
-For questions or suggestions, please open an issue in the repository.
+Created by **Gabman8** | [View Profile](https://github.com/Gabman8)
 
----
-
-**Last Updated**: 2026-05-02
+**⭐ If you find this project helpful, please give it a star!**
